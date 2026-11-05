@@ -3,6 +3,7 @@ import 'dotenv/config';
 import fs from 'fs';
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+const timeOptions = { timeZone: 'America/New_York', timeStyle: 'medium', hour12: true }
 
 let wokeMode = false;
 let pingedUsers = [];
@@ -38,7 +39,7 @@ async function runPingCycle() {
 	}
 
         let date = new Date();
-        let time = date.toLocaleTimeString(); 
+        let time = date.toLocaleTimeString('en-US', timeOptions); 
 
         let availableUsers = allUserIds.filter(id => !pingedUsers.includes(id));
 
