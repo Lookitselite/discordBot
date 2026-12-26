@@ -1,14 +1,11 @@
 import { Client, GatewayIntentBits } from 'discord.js';
 import 'dotenv/config';
-import fs from 'fs';
 
-const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers] });
 const timeOptions = { timeZone: 'America/New_York', timeStyle: 'medium', hour12: true }
 
 let wokeMode = false;
 let pingedUsers = [];
-const users = JSON.parse(fs.readFileSync('./users.json', 'utf8'));
-const allUserIds = Object.keys(users);
 
 function randomIntGen(min, max) {
     const minCeiled = Math.ceil(min);
@@ -29,6 +26,8 @@ client.once('clientReady', async () => {
 });
 
 async function runPingCycle() {
+    const guild = client.guilds.cache.get(process.env.GUILD_ID);
+
     try {
         let currentWaitMinutes = 1; 
 
@@ -38,14 +37,18 @@ async function runPingCycle() {
 	    wokeMode = true;
 	}
 
+        const members = await guild.members.fetch();
+        const nonBotMembers = members.filter(member => !member.user.bot);
+        const nonBotMemberIds = nonBotMembers.map(member => member.id);
+
         let date = new Date();
         let time = date.toLocaleTimeString('en-US', timeOptions); 
 
-        let availableUsers = allUserIds.filter(id => !pingedUsers.includes(id));
+        let availableUsers = nonBotMemberIds.filter(id => !pingedUsers.includes(id));
 
         if (availableUsers.length === 0) {
             pingedUsers = []; 
-            availableUsers = [...allUserIds];
+            availableUsers = [...nonBotMemberIds];
         }
 
         const randomIndex = Math.floor(Math.random() * availableUsers.length);
@@ -56,7 +59,7 @@ async function runPingCycle() {
         
         await channel.send(`<@${chosenUserId}>, did you know it's ${time}?`);
         
-        const identity = users[chosenUserId];
+        const identity = nonBotMembers.find(member => member.id === chosenUserId)?.user.tag || 'Unknown User';
         console.log(`Pinged ${identity}. Next ping in ${currentWaitMinutes} minutes.`);
 
         setTimeout(runPingCycle, currentWaitMinutes * 60 * 1000);
