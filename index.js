@@ -4,7 +4,6 @@ import 'dotenv/config';
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers] });
 const timeOptions = { timeZone: 'America/New_York', timeStyle: 'medium', hour12: true }
 
-let wokeMode = false;
 let pingedUsers = [];
 
 function randomIntGen(min, max) {
@@ -29,14 +28,6 @@ async function runPingCycle() {
     const guild = client.guilds.cache.get(process.env.GUILD_ID);
 
     try {
-        let currentWaitMinutes = 1; 
-
-        if (!wokeMode) {
-            currentWaitMinutes = randomIntGen(1, 900);
-        } else {
-	    wokeMode = true;
-	}
-
         const members = await guild.members.fetch();
         const nonBotMembers = members.filter(member => !member.user.bot);
         const nonBotMemberIds = nonBotMembers.map(member => member.id);
@@ -60,9 +51,11 @@ async function runPingCycle() {
         await channel.send(`<@${chosenUserId}>, did you know it's ${time}?`);
         
         const identity = nonBotMembers.find(member => member.id === chosenUserId)?.user.tag || 'Unknown User';
-        console.log(`Pinged ${identity}. Next ping in ${currentWaitMinutes} minutes.`);
 
-        setTimeout(runPingCycle, currentWaitMinutes * 60 * 1000);
+        const nextWaitMinutes = randomIntGen(1, 900);
+        console.log(`Pinged ${identity}. Next ping in ${nextWaitMinutes} minutes.`);
+
+        setTimeout(runPingCycle, nextWaitMinutes * 60 * 1000);
 
     } catch (error) {
         console.error("Error in ping cycle:", error);
